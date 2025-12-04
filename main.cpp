@@ -1,6 +1,9 @@
 #include <iostream>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -25,10 +28,10 @@ int main() {
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	float vertices[] = {
-		-1.0f,  -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,// top right
-		-1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,// bottom right
-		1.0f,  1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,// top left
-		1.0f, -1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f  // bottom left
+		-0.5f,  -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,// top right
+		-0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,// bottom right
+		0.5f,  0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,// top left
+		0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f  // bottom left
 	};
 
 	unsigned int indices[] = {
@@ -84,24 +87,37 @@ int main() {
 	VBO1.Unbind();
 	EBO1.Unbind();
 
-	stbi_set_flip_vertically_on_load(true);
-	//Texture setup would go here
-	int width, height, nrChannels;
-	unsigned char* data = stbi_load("textures/image.jpeg", &width, &height, &nrChannels, 0);
-	if(!data) {
-		std::cerr << "Failed to load texture\n";
-		return -1;
-	}
-
-	Texture texture1("textures/image.jpeg", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGB, GL_UNSIGNED_BYTE);
+	Texture texture1("textures/images.jpeg", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGB, GL_UNSIGNED_BYTE);
 	texture1.texUnit(shaderProgram, "uTexture", 0);
+
 
 	// main loop (empty window)
 	while(!glfwWindowShouldClose(window)) {
 		glClearColor(0.2f, 0.3f, 0.3f, 0.5f);
 		glClear(GL_COLOR_BUFFER_BIT);
 
+		float t = glfwGetTime();
+		float x = sin(t) * 0.5f;   // oscillates between -0.5 and +0.5
+		float y = cos(t) * 0.5f;
+
+		glm::mat4 translation = glm::translate(
+			glm::mat4(0.5f),
+			glm::vec3(x, y, 0.0f)
+		);
+
+		glm::mat4 rotationMatrix = glm::rotate(
+			glm::mat4(0.1f),
+			t,
+			glm::vec3(1.0f, 1.0f, 1.0f) // axis (Z)
+		);
+
 		shaderProgram.Activate();
+
+		GLint modelLoc = glGetUniformLocation(shaderProgram.ID, "uRotation");
+		if (modelLoc == -1) {
+			std::cout << "Uniform not found!" << std::endl;	
+		}
+		glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(translation * rotationMatrix));
 
 		texture1.Bind();
 		VAO1.Bind();
